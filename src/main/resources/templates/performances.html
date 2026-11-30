@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Афиша')}"></head>
+<body>
+<header th:replace="~{fragments :: header('performances')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/performances}" th:object="${criteria}">
+        <h2>Поиск представлений</h2>
+        <div class="grid">
+            <label>Название
+                <input type="text" th:field="*{title}" placeholder="часть названия">
+            </label>
+            <label>Номер в программе
+                <input type="text" th:field="*{act}" placeholder="часть названия номера">
+            </label>
+            <label>Цена до, ₽
+                <input type="number" th:field="*{maxPrice}" min="0" step="0.01">
+            </label>
+            <label>Дата с
+                <input type="date" th:field="*{dateFrom}">
+            </label>
+            <label>Дата по
+                <input type="date" th:field="*{dateTo}">
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/performances')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Афиша <span class="badge" th:text="${items.size()}">0</span></h2>
+            <button type="button" class="btn btn-primary" sec:authorize="hasRole('MANAGER')"
+                    data-dialog="performance-dialog" data-heading="Новое представление"
+                    th:data-action="@{/performances}">+ Добавить представление</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('title', 'Название')}"></th>
+                    <th th:replace="~{fragments :: sortable('startsAt', 'Начало')}"></th>
+                    <th>Программа</th>
+                    <th th:replace="~{fragments :: sortable('price', 'Цена, ₽')}"></th>
+                    <th th:replace="~{fragments :: sortable('freeSeats', 'Свободно мест')}"></th>
+                    <th th:replace="~{fragments :: sortable('ageLimit', 'Возраст')}"></th>
+                    <th sec:authorize="hasAnyRole('VISITOR', 'CASHIER', 'MANAGER')"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${items}" th:classappend="${p.started} ? 'past'">
+                    <td th:text="${p.title}">Название</td>
+                    <td th:text="${#temporals.format(p.startsAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 18:00</td>
+                    <td>
+                        <span class="tag" th:each="act : ${p.acts}" th:text="${act.title}">Номер</span>
+                        <div class="muted" th:text="${p.duration + ' мин'}">60 мин</div>
+                    </td>
+                    <td class="num" th:text="${#numbers.formatDecimal(p.price, 1, 'WHITESPACE', 2, 'COMMA')}">900</td>
+                    <td class="num" th:text="${p.freeSeats + ' из ' + p.seats}">10 из 100</td>
+                    <td th:text="${p.ageLimit + '+'}">0+</td>
+                    <td sec:authorize="hasAnyRole('VISITOR', 'CASHIER')">
+                        <div class="row-actions">
+                            <span class="muted" th:if="${p.started}">прошло</span>
+                            <span class="muted" th:if="${!p.started and p.freeSeats == 0}">мест нет</span>
+                            <button type="button" class="btn btn-small btn-primary"
+                                    th:if="${!p.started and p.freeSeats > 0}"
+                                    data-dialog="book-dialog" data-seats="1"
+                                    th:data-action="@{/performances/{id}/book(id=${p.id})}"
+                                    th:data-heading="${'Бронь: ' + p.title}">Забронировать</button>
+                        </div>
+                    </td>
+                    <td sec:authorize="hasRole('MANAGER')">
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-small" th:if="${!p.started}"
+                                    data-dialog="performance-dialog" data-heading="Редактирование представления"
+                                    th:data-action="@{/performances/{id}(id=${p.id})}"
+                                    th:data-title="${p.title}"
+                                    th:data-starts-at="${p.startsAt}"
+                                    th:data-price="${p.price}"
+                                    th:data-seats="${p.seats}"
+                                    th:data-age-limit="${p.ageLimit}"
+                                    th:data-act-ids="${#strings.listJoin(p.acts.![id], ',')}">Изменить</button>
+                            <form th:replace="~{fragments :: post-button('/performances/' + ${p.id} + '/delete', 'Удалить', 'Удалить представление?', 'btn-danger')}"></form>
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(7)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog id="book-dialog" sec:authorize="hasAnyRole('VISITOR', 'CASHIER')">
+        <h2>Бронь</h2>
+        <form method="post" class="dialog-form" th:action="@{/performances}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <label sec:authorize="hasRole('CASHIER')">Зритель *
+                <select name="visitorId" required>
+                    <option value="">Выберите зрителя</option>
+                    <option th:each="v : ${visitors}" th:value="${v.id}"
+                            th:text="${v.fullName + ' (' + v.username + ')'}">Зритель</option>
+                </select>
+            </label>
+            <label>Количество мест *
+                <input type="number" name="seats" min="1" max="10" required>
+                <span class="hint">от 1 до 10 за одну бронь</span>
+            </label>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Забронировать</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="performance-dialog" sec:authorize="hasRole('MANAGER')"
+            th:data-open="${openDialog == 'performance-dialog'} ? 'true'">
+        <h2 th:text="${form.id == null} ? 'Новое представление' : 'Редактирование представления'">Представление</h2>
+        <form method="post" class="dialog-form" th:object="${form}"
+              th:action="${form.id == null} ? @{/performances} : @{/performances/{id}(id=${form.id})}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <div class="error" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Ошибка</div>
+            <label>Название *
+                <input type="text" th:field="*{title}" th:errorclass="invalid" maxlength="255" required>
+                <span class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+            </label>
+            <div class="two">
+                <label>Начало *
+                    <input type="datetime-local" th:field="*{startsAt}" th:errorclass="invalid" required>
+                    <span class="error" th:if="${#fields.hasErrors('startsAt')}" th:errors="*{startsAt}"></span>
+                </label>
+                <label>Цена билета, ₽ *
+                    <input type="number" th:field="*{price}" th:errorclass="invalid" min="1" max="999999" step="0.01" required>
+                    <span class="error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
+                </label>
+                <label>Всего мест *
+                    <input type="number" th:field="*{seats}" th:errorclass="invalid" min="1" max="5000" required>
+                    <span class="error" th:if="${#fields.hasErrors('seats')}" th:errors="*{seats}"></span>
+                </label>
+                <label>Возрастное ограничение *
+                    <input type="number" th:field="*{ageLimit}" th:errorclass="invalid" min="0" max="18" required>
+                    <span class="error" th:if="${#fields.hasErrors('ageLimit')}" th:errors="*{ageLimit}"></span>
+                </label>
+            </div>
+            <fieldset>
+                <legend>Программа *</legend>
+                <label class="check" th:each="act : ${acts}">
+                    <input type="checkbox" th:field="*{actIds}" th:value="${act.id}">
+                    <span th:text="${act.title + ' (' + act.duration + ' мин)'}">Номер</span>
+                </label>
+                <span class="hint" th:if="${acts.isEmpty()}">Сначала добавьте номера</span>
+                <span class="error" th:if="${#fields.hasErrors('actIds')}" th:errors="*{actIds}"></span>
+            </fieldset>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

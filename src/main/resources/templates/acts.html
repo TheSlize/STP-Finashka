@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Номера')}"></head>
+<body>
+<header th:replace="~{fragments :: header('acts')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/acts}" th:object="${criteria}">
+        <h2>Поиск номеров</h2>
+        <div class="grid">
+            <label>Название
+                <input type="text" th:field="*{title}" placeholder="часть названия">
+            </label>
+            <label>Жанр
+                <input type="text" th:field="*{genre}" placeholder="например, Акробатика">
+            </label>
+            <label>Артист
+                <input type="text" th:field="*{artist}" placeholder="часть ФИО">
+            </label>
+            <label>Не дольше, минут
+                <input type="number" th:field="*{maxDuration}" min="1" max="120">
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/acts')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Номера <span class="badge" th:text="${items.size()}">0</span></h2>
+            <button type="button" class="btn btn-primary" sec:authorize="hasRole('MANAGER')"
+                    data-dialog="act-dialog" data-heading="Новый номер"
+                    th:data-action="@{/acts}">+ Добавить номер</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('title', 'Название')}"></th>
+                    <th th:replace="~{fragments :: sortable('genre', 'Жанр')}"></th>
+                    <th th:replace="~{fragments :: sortable('duration', 'Минут')}"></th>
+                    <th>Артисты</th>
+                    <th>Описание</th>
+                    <th sec:authorize="hasRole('MANAGER')"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${items}">
+                    <td th:text="${a.title}">Название</td>
+                    <td><span class="tag" th:text="${a.genre}">Жанр</span></td>
+                    <td class="num" th:text="${a.duration}">10</td>
+                    <td><div th:each="artist : ${a.artists}" th:text="${artist.fullName}">ФИО</div></td>
+                    <td th:text="${a.description}">Описание</td>
+                    <td sec:authorize="hasRole('MANAGER')">
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-small"
+                                    data-dialog="act-dialog" data-heading="Редактирование номера"
+                                    th:data-action="@{/acts/{id}(id=${a.id})}"
+                                    th:data-title="${a.title}"
+                                    th:data-genre="${a.genre}"
+                                    th:data-duration="${a.duration}"
+                                    th:data-description="${a.description}"
+                                    th:data-artist-ids="${#strings.listJoin(a.artists.![id], ',')}">Изменить</button>
+                            <form th:replace="~{fragments :: post-button('/acts/' + ${a.id} + '/delete', 'Удалить', 'Удалить номер?', 'btn-danger')}"></form>
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(6)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog id="act-dialog" sec:authorize="hasRole('MANAGER')"
+            th:data-open="${openDialog == 'act-dialog'} ? 'true'">
+        <h2 th:text="${form.id == null} ? 'Новый номер' : 'Редактирование номера'">Номер</h2>
+        <form method="post" class="dialog-form" th:object="${form}"
+              th:action="${form.id == null} ? @{/acts} : @{/acts/{id}(id=${form.id})}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <div class="error" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Ошибка</div>
+            <label>Название *
+                <input type="text" th:field="*{title}" th:errorclass="invalid" maxlength="255" required>
+                <span class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></span>
+            </label>
+            <div class="two">
+                <label>Жанр *
+                    <input type="text" th:field="*{genre}" th:errorclass="invalid" maxlength="100" required>
+                    <span class="error" th:if="${#fields.hasErrors('genre')}" th:errors="*{genre}"></span>
+                </label>
+                <label>Длительность, минут *
+                    <input type="number" th:field="*{duration}" th:errorclass="invalid" min="1" max="120" required>
+                    <span class="error" th:if="${#fields.hasErrors('duration')}" th:errors="*{duration}"></span>
+                </label>
+            </div>
+            <label>Описание
+                <textarea th:field="*{description}" th:errorclass="invalid" maxlength="1000" rows="3"></textarea>
+                <span class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+            </label>
+            <fieldset>
+                <legend>Артисты *</legend>
+                <label class="check" th:each="artist : ${artists}">
+                    <input type="checkbox" th:field="*{artistIds}" th:value="${artist.id}">
+                    <span th:text="${artist.fullName + ' (' + artist.genre + ')'}">ФИО</span>
+                </label>
+                <span class="hint" th:if="${artists.isEmpty()}">Сначала добавьте артистов</span>
+                <span class="error" th:if="${#fields.hasErrors('artistIds')}" th:errors="*{artistIds}"></span>
+            </fieldset>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

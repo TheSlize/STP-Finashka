@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Личные данные')}"></head>
+<body>
+<header th:replace="~{fragments :: header('profile')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <section class="panel narrow">
+        <div class="table-head">
+            <h2>Личные данные</h2>
+            <span class="muted">
+                <span th:text="${user.username}">логин</span>,
+                <span th:text="${user.role.label}">роль</span>
+            </span>
+        </div>
+        <form method="post" class="dialog-form" th:object="${form}" th:action="@{/profile}">
+            <th:block th:replace="~{fragments :: personal-fields}"/>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

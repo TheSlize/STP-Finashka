@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Не найдено')}"></head>
+<body class="auth-page">
+<div class="panel auth error-page">
+    <div class="error-code">404</div>
+    <h1>Не найдено</h1>
+    <p class="error-text" th:text="${reason ?: 'Такой страницы нет. Проверьте адрес или вернитесь на главную.'}">Такой страницы нет. Проверьте адрес или вернитесь на главную.</p>
+    <a class="btn btn-primary" th:href="@{/}">На главную</a>
+</div>
+</body>
+</html>

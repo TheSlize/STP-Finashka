@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Об авторе')}"></head>
+<body>
+<header th:replace="~{fragments :: header('author')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <section class="panel narrow">
+        <h2>Об авторе</h2>
+        <dl class="about">
+            <dt>ФИО</dt>
+            <dd>Коршиков Игорь Сергеевич</dd>
+            <dt>Учебное заведение</dt>
+            <dd>Финансовый университет при правительстве РФ</dd>
+            <dt>Группа</dt>
+            <dd>ПИ24-2в</dd>
+            <dt>Контакты</dt>
+            <dd>241044@edu.fa.ru</dd>
+            <dt>Опыт работы с технологиями</dt>
+            <dd>Опыт работы с Spring Boot, Spring Data JPA (Hibernate), Spring Security, Thymeleaf и MySQL был получен на учебных проектах. Опыт же с самой Java был получен на различных модификациях игр ещё до учебных проектов (см. мой GitHub). До этой работы в течение семестра были сделаны четыре веб-приложения: учёт библиотеки, автопарка, сеансов кинотеатра и склада магазина техники. В них реализованы добавление, изменение, удаление, поиск, сортировка и статистика, в двух последних - регистрация и авторизация. В этом проекте помимо вышеперечисленных базовых функций добавлены разделение ролей, связи между таблицами и бронирование с контролем свободных мест.</dd>
+            <dt>Начало работ</dt>
+            <dd>21.11.2026</dd>
+            <dt>Завершение работ</dt>
+            <dd>30.11.2026</dd>
+        </dl>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

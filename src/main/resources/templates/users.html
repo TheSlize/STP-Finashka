@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Пользователи')}"></head>
+<body>
+<header th:replace="~{fragments :: header('users')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/users}" th:object="${criteria}">
+        <h2>Поиск пользователей</h2>
+        <div class="grid">
+            <label>Логин
+                <input type="text" th:field="*{username}" placeholder="часть логина">
+            </label>
+            <label>ФИО
+                <input type="text" th:field="*{fullName}" placeholder="часть ФИО">
+            </label>
+            <label>Роль
+                <select th:field="*{role}">
+                    <option value="">Любая</option>
+                    <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}">Роль</option>
+                </select>
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/users')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Пользователи <span class="badge" th:text="${items.size()}">0</span></h2>
+            <span class="muted">После смены роли пользователю нужно войти заново</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('id', 'ID')}"></th>
+                    <th th:replace="~{fragments :: sortable('username', 'Логин')}"></th>
+                    <th th:replace="~{fragments :: sortable('fullName', 'ФИО')}"></th>
+                    <th th:replace="~{fragments :: sortable('registeredAt', 'Регистрация')}"></th>
+                    <th th:replace="~{fragments :: sortable('role', 'Роль')}"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${items}">
+                    <td class="num" th:text="${u.id}">1</td>
+                    <td th:text="${u.username}">Логин</td>
+                    <td th:text="${u.fullName}">ФИО</td>
+                    <td th:text="${#temporals.format(u.registeredAt, 'dd.MM.yyyy')}">01.01.2026</td>
+                    <td>
+                        <span class="tag" th:if="${u.username == currentUsername}" th:text="${u.role.label}">Роль</span>
+                        <form method="post" class="role-form" th:unless="${u.username == currentUsername}"
+                              th:action="@{/users/{id}/role(id=${u.id})}" data-confirm="Изменить роль пользователя?">
+                            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+                            <select name="role" aria-label="Роль">
+                                <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}"
+                                        th:selected="${r == u.role}">Роль</option>
+                            </select>
+                            <button type="submit" class="btn btn-small">Изменить</button>
+                        </form>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(5)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

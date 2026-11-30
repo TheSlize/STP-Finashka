@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Статистика')}"></head>
+<body>
+<header th:replace="~{fragments :: header('statistics')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <section class="cards">
+        <div class="card card-accent">
+            <div class="card-value" th:text="${stats.users}">0</div>
+            <div class="card-label">Пользователей в системе</div>
+        </div>
+        <div class="card">
+            <div class="card-value" th:text="${stats.paymentWait}">0 мин</div>
+            <div class="card-label">Среднее ожидание оплаты брони</div>
+        </div>
+        <div class="card">
+            <div class="card-value" th:text="${stats.performanceWait}">0 мин</div>
+            <div class="card-label">Среднее ожидание представления после брони</div>
+        </div>
+        <div class="card">
+            <div class="card-value" th:text="${stats.performances}">0</div>
+            <div class="card-label">Представлений</div>
+        </div>
+        <div class="card">
+            <div class="card-value" th:text="${stats.acts}">0</div>
+            <div class="card-label">Номеров</div>
+        </div>
+        <div class="card">
+            <div class="card-value" th:text="${stats.artists}">0</div>
+            <div class="card-label">Артистов</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Брони за последние 14 дней</h2>
+        <div class="histogram">
+            <div class="bar-col" th:each="b : ${stats.dailyBookings}">
+                <span class="bar-value" th:text="${b.value}">0</span>
+                <div class="bar-track">
+                    <div class="bar" th:style="'height:' + ${b.percent} + '%'"></div>
+                </div>
+                <span class="bar-label" th:text="${b.label}">01.01</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Заполненность ближайших представлений</h2>
+        <div class="row-bar" th:each="b : ${stats.occupancy}">
+            <span th:text="${b.label}">Представление</span>
+            <div class="row-track"><div class="row-fill" th:style="'width:' + ${b.percent} + '%'"></div></div>
+            <b th:text="${b.value + ' (' + b.percent + '%)'}">0 (0%)</b>
+        </div>
+        <p class="muted" th:if="${stats.occupancy.isEmpty()}">Предстоящих представлений нет</p>
+    </section>
+
+    <section class="panel">
+        <h2>Пользователи по ролям</h2>
+        <div class="row-bar" th:each="b : ${stats.roles}">
+            <span th:text="${b.label}">Роль</span>
+            <div class="row-track"><div class="row-fill" th:style="'width:' + ${b.percent} + '%'"></div></div>
+            <b th:text="${b.value}">0</b>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Некорректный запрос')}"></head>
+<body class="auth-page">
+<div class="panel auth error-page">
+    <div class="error-code">400</div>
+    <h1>Некорректный запрос</h1>
+    <p class="error-text">Одно из значений введено неправильно. Проверьте даты и числа и повторите действие.</p>
+    <a class="btn btn-primary" th:href="@{/}">На главную</a>
+</div>
+</body>
+</html>

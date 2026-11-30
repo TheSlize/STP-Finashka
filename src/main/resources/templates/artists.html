@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Артисты')}"></head>
+<body>
+<header th:replace="~{fragments :: header('artists')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/artists}" th:object="${criteria}">
+        <h2>Поиск артистов</h2>
+        <div class="grid">
+            <label>ФИО
+                <input type="text" th:field="*{fullName}" placeholder="часть ФИО">
+            </label>
+            <label>Жанр
+                <input type="text" th:field="*{genre}" placeholder="например, Клоунада">
+            </label>
+            <label>Принят с
+                <input type="date" th:field="*{hiredFrom}">
+            </label>
+            <label>Принят по
+                <input type="date" th:field="*{hiredTo}">
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/artists')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Артисты <span class="badge" th:text="${items.size()}">0</span></h2>
+            <button type="button" class="btn btn-primary" sec:authorize="hasRole('MANAGER')"
+                    data-dialog="artist-dialog" data-heading="Новый артист"
+                    th:data-action="@{/artists}">+ Добавить артиста</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('fullName', 'ФИО')}"></th>
+                    <th th:replace="~{fragments :: sortable('genre', 'Жанр')}"></th>
+                    <th th:replace="~{fragments :: sortable('birthDate', 'Дата рождения')}"></th>
+                    <th th:replace="~{fragments :: sortable('hireDate', 'Принят')}"></th>
+                    <th>Описание</th>
+                    <th sec:authorize="hasRole('MANAGER')"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="a : ${items}">
+                    <td th:text="${a.fullName}">ФИО</td>
+                    <td><span class="tag" th:text="${a.genre}">Жанр</span></td>
+                    <td th:text="${#temporals.format(a.birthDate, 'dd.MM.yyyy')}">01.01.2000</td>
+                    <td th:text="${#temporals.format(a.hireDate, 'dd.MM.yyyy')}">01.01.2020</td>
+                    <td th:text="${a.description}">Описание</td>
+                    <td sec:authorize="hasRole('MANAGER')">
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-small"
+                                    data-dialog="artist-dialog" data-heading="Редактирование артиста"
+                                    th:data-action="@{/artists/{id}(id=${a.id})}"
+                                    th:data-full-name="${a.fullName}"
+                                    th:data-genre="${a.genre}"
+                                    th:data-birth-date="${a.birthDate}"
+                                    th:data-hire-date="${a.hireDate}"
+                                    th:data-description="${a.description}">Изменить</button>
+                            <form th:replace="~{fragments :: post-button('/artists/' + ${a.id} + '/delete', 'Удалить', 'Удалить артиста?', 'btn-danger')}"></form>
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(6)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog id="artist-dialog" sec:authorize="hasRole('MANAGER')"
+            th:data-open="${openDialog == 'artist-dialog'} ? 'true'">
+        <h2 th:text="${form.id == null} ? 'Новый артист' : 'Редактирование артиста'">Артист</h2>
+        <form method="post" class="dialog-form" th:object="${form}"
+              th:action="${form.id == null} ? @{/artists} : @{/artists/{id}(id=${form.id})}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <label>ФИО *
+                <input type="text" th:field="*{fullName}" th:errorclass="invalid" maxlength="255" required>
+                <span class="error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+            </label>
+            <label>Жанр *
+                <input type="text" th:field="*{genre}" th:errorclass="invalid" maxlength="100" required>
+                <span class="error" th:if="${#fields.hasErrors('genre')}" th:errors="*{genre}"></span>
+            </label>
+            <div class="two">
+                <label>Дата рождения *
+                    <input type="date" th:field="*{birthDate}" th:errorclass="invalid" required>
+                    <span class="error" th:if="${#fields.hasErrors('birthDate')}" th:errors="*{birthDate}"></span>
+                </label>
+                <label>Дата приёма *
+                    <input type="date" th:field="*{hireDate}" th:errorclass="invalid" required>
+                    <span class="error" th:if="${#fields.hasErrors('hireDate')}" th:errors="*{hireDate}"></span>
+                </label>
+            </div>
+            <label>Описание
+                <textarea th:field="*{description}" th:errorclass="invalid" maxlength="1000" rows="3"></textarea>
+                <span class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+            </label>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

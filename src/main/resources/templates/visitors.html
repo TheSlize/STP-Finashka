@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Зрители')}"></head>
+<body>
+<header th:replace="~{fragments :: header('visitors')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/visitors}" th:object="${criteria}">
+        <h2>Поиск зрителей</h2>
+        <div class="grid">
+            <label>ФИО
+                <input type="text" th:field="*{fullName}" placeholder="часть ФИО">
+            </label>
+            <label>Телефон
+                <input type="text" th:field="*{phone}" placeholder="часть номера">
+            </label>
+            <label>Дата рождения с
+                <input type="date" th:field="*{bornFrom}">
+            </label>
+            <label>Дата рождения по
+                <input type="date" th:field="*{bornTo}">
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/visitors')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Зрители <span class="badge" th:text="${items.size()}">0</span></h2>
+            <button type="button" class="btn btn-primary"
+                    data-dialog="registration-dialog" data-heading="Новый зритель"
+                    th:data-action="@{/visitors}">+ Зарегистрировать</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('fullName', 'ФИО')}"></th>
+                    <th th:replace="~{fragments :: sortable('birthDate', 'Дата рождения')}"></th>
+                    <th th:replace="~{fragments :: sortable('phone', 'Телефон')}"></th>
+                    <th th:replace="~{fragments :: sortable('email', 'Почта')}"></th>
+                    <th th:replace="~{fragments :: sortable('registeredAt', 'Регистрация')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${items}">
+                    <td th:text="${v.fullName}">ФИО</td>
+                    <td th:text="${v.birthDate == null ? '-' : #temporals.format(v.birthDate, 'dd.MM.yyyy')}">01.01.2000</td>
+                    <td th:text="${v.phone ?: '-'}">Телефон</td>
+                    <td th:text="${v.email ?: '-'}">Почта</td>
+                    <td th:text="${#temporals.format(v.registeredAt, 'dd.MM.yyyy')}">01.01.2026</td>
+                    <td>
+                        <div class="row-actions">
+                            <button type="button" class="btn btn-small"
+                                    data-dialog="visitor-dialog" data-heading="Данные зрителя"
+                                    th:data-action="@{/visitors/{id}(id=${v.id})}"
+                                    th:data-full-name="${v.fullName}"
+                                    th:data-birth-date="${v.birthDate}"
+                                    th:data-phone="${v.phone}"
+                                    th:data-email="${v.email}">Изменить</button>
+                            <form th:replace="~{fragments :: post-button('/visitors/' + ${v.id} + '/delete', 'Удалить', 'Удалить зрителя?', 'btn-danger')}"></form>
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(6)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <dialog id="registration-dialog" th:data-open="${openDialog == 'registration-dialog'} ? 'true'">
+        <h2>Новый зритель</h2>
+        <form method="post" class="dialog-form" th:object="${registration}" th:action="@{/visitors}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <label>Логин *
+                <input type="text" th:field="*{username}" th:errorclass="invalid" autocomplete="off" maxlength="50" required>
+                <span class="error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+            </label>
+            <div class="two">
+                <label>Пароль *
+                    <input type="password" th:field="*{password}" th:errorclass="invalid" autocomplete="new-password" maxlength="70" required>
+                    <span class="error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+                </label>
+                <label>Повторите пароль *
+                    <input type="password" th:field="*{passwordConfirm}" th:errorclass="invalid" autocomplete="new-password" maxlength="70" required>
+                    <span class="error" th:if="${#fields.hasErrors('passwordConfirm')}" th:errors="*{passwordConfirm}"></span>
+                </label>
+            </div>
+            <th:block th:replace="~{fragments :: personal-fields}"/>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Зарегистрировать</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="visitor-dialog" th:data-open="${openDialog == 'visitor-dialog'} ? 'true'">
+        <h2>Данные зрителя</h2>
+        <form method="post" class="dialog-form" th:object="${form}"
+              th:action="${visitorId == null} ? @{/visitors} : @{/visitors/{id}(id=${visitorId})}">
+            <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+            <th:block th:replace="~{fragments :: personal-fields}"/>
+            <div class="actions">
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="submit" class="btn" formmethod="dialog" formnovalidate>Отмена</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

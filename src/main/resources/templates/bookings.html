@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Брони')}"></head>
+<body>
+<header th:replace="~{fragments :: header('bookings')}"></header>
+
+<main class="container">
+    <th:block th:replace="~{fragments :: messages}"/>
+
+    <form class="panel search" method="get" th:action="@{/bookings}" th:object="${criteria}">
+        <h2>Поиск броней</h2>
+        <div class="grid">
+            <label>Представление
+                <input type="text" th:field="*{performance}" placeholder="часть названия">
+            </label>
+            <label sec:authorize="hasRole('CASHIER')">Зритель
+                <input type="text" th:field="*{visitor}" placeholder="часть ФИО">
+            </label>
+            <label>Состояние
+                <select th:field="*{status}">
+                    <option value="">Любое</option>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}">Состояние</option>
+                </select>
+            </label>
+        </div>
+        <th:block th:replace="~{fragments :: search-buttons('/bookings')}"/>
+    </form>
+
+    <section class="panel">
+        <div class="table-head">
+            <h2>Брони <span class="badge" th:text="${items.size()}">0</span></h2>
+            <a class="btn btn-primary" th:href="@{/performances}">+ Забронировать</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:replace="~{fragments :: sortable('id', '№')}"></th>
+                    <th th:replace="~{fragments :: sortable('performance.title', 'Представление')}"></th>
+                    <th th:replace="~{fragments :: sortable('performance.startsAt', 'Начало')}"></th>
+                    <th:block sec:authorize="hasRole('CASHIER')">
+                        <th th:replace="~{fragments :: sortable('visitor.fullName', 'Зритель')}"></th>
+                    </th:block>
+                    <th th:replace="~{fragments :: sortable('seats', 'Мест')}"></th>
+                    <th th:replace="~{fragments :: sortable('total', 'Сумма, ₽')}"></th>
+                    <th th:replace="~{fragments :: sortable('createdAt', 'Оформлена')}"></th>
+                    <th th:replace="~{fragments :: sortable('status', 'Состояние')}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="b : ${items}">
+                    <td class="num" th:text="${b.id}">1</td>
+                    <td th:text="${b.performance.title}">Представление</td>
+                    <td th:text="${#temporals.format(b.performance.startsAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 18:00</td>
+                    <td sec:authorize="hasRole('CASHIER')" th:text="${b.visitor.fullName}">Зритель</td>
+                    <td class="num" th:text="${b.seats}">2</td>
+                    <td class="num" th:text="${#numbers.formatDecimal(b.total, 1, 'WHITESPACE', 2, 'COMMA')}">1800</td>
+                    <td th:text="${#temporals.format(b.createdAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 10:00</td>
+                    <td>
+                        <span class="tag" th:classappend="${'tag-' + b.status.name().toLowerCase()}"
+                              th:text="${b.status.label}">Состояние</span>
+                        <div class="muted" th:if="${b.paidAt != null}"
+                             th:text="${#temporals.format(b.paidAt, 'dd.MM.yyyy HH:mm')}">01.01.2026 12:00</div>
+                    </td>
+                    <td>
+                        <div class="row-actions" th:if="${!b.performance.started and b.status.name() != 'CANCELLED'}">
+                            <th:block sec:authorize="hasRole('CASHIER')">
+                                <th:block th:if="${b.status.name() == 'NEW'}">
+                                    <form th:replace="~{fragments :: post-button('/bookings/' + ${b.id} + '/pay', 'Оплатить', null, 'btn-primary')}"></form>
+                                </th:block>
+                            </th:block>
+                            <form th:replace="~{fragments :: post-button('/bookings/' + ${b.id} + '/cancel', 'Отменить', 'Отменить бронь?', 'btn-danger')}"></form>
+                        </div>
+                    </td>
+                </tr>
+                <th:block th:if="${items.isEmpty()}">
+                    <tr th:replace="~{fragments :: empty(9)}"></tr>
+                </th:block>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments :: notice}"/>
+</body>
+</html>

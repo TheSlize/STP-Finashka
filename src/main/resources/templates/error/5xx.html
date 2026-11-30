@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Ошибка сервера')}"></head>
+<body class="auth-page">
+<div class="panel auth error-page">
+    <div class="error-code" th:text="${status}">5xx</div>
+    <h1>Ошибка сервера</h1>
+    <p class="error-text">Не удалось выполнить действие. Попробуйте ещё раз через пару минут, а если не помогло, сообщите администратору.</p>
+    <a class="btn btn-primary" th:href="@{/}">На главную</a>
+</div>
+</body>
+</html>

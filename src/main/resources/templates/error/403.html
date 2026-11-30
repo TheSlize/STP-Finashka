@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Доступ запрещён')}"></head>
+<body class="auth-page">
+<div class="panel auth error-page">
+    <div class="error-code">403</div>
+    <h1>Доступ запрещён</h1>
+    <p class="error-text">У вашей роли нет прав на это действие или сеанс устарел. Обновите страницу и войдите снова, а если не помогло, обратитесь к администратору.</p>
+    <a class="btn btn-primary" th:href="@{/}">На главную</a>
+</div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - Цирк'">Цирк</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/circus.svg}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header class="topbar" th:fragment="header(active)">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/}">
+            <img th:src="@{/img/circus.svg}" alt="">
+            Цирк
+        </a>
+        <nav class="menu">
+            <a th:href="@{/performances}" th:classappend="${active == 'performances'} ? 'active'">Афиша</a>
+            <a th:href="@{/acts}" th:classappend="${active == 'acts'} ? 'active'">Номера</a>
+            <a th:href="@{/artists}" th:classappend="${active == 'artists'} ? 'active'">Артисты</a>
+            <a sec:authorize="hasRole('VISITOR')" th:href="@{/bookings}"
+               th:classappend="${active == 'bookings'} ? 'active'">Мои брони</a>
+            <a sec:authorize="hasRole('CASHIER')" th:href="@{/bookings}"
+               th:classappend="${active == 'bookings'} ? 'active'">Брони</a>
+            <a sec:authorize="hasRole('CASHIER')" th:href="@{/visitors}"
+               th:classappend="${active == 'visitors'} ? 'active'">Зрители</a>
+            <a sec:authorize="hasAnyRole('MANAGER', 'ADMIN')" th:href="@{/statistics}"
+               th:classappend="${active == 'statistics'} ? 'active'">Статистика</a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/users}"
+               th:classappend="${active == 'users'} ? 'active'">Пользователи</a>
+            <a th:href="@{/author}" th:classappend="${active == 'author'} ? 'active'">Об авторе</a>
+        </nav>
+        <div class="topbar-actions">
+            <a class="user" th:href="@{/profile}" sec:authentication="name">user</a>
+            <form method="post" th:action="@{/logout}">
+                <button type="submit" class="btn btn-ghost">Выйти</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<th:block th:fragment="messages">
+    <div class="toast" role="status" th:if="${message}" th:text="${message}">Сообщение</div>
+    <dialog class="notice" data-open="true" th:if="${error}">
+        <h2>Не получилось</h2>
+        <p th:text="${error}">Ошибка</p>
+        <form method="dialog">
+            <button type="submit" class="btn btn-primary">Понятно</button>
+        </form>
+    </dialog>
+</th:block>
+
+<th:block th:fragment="notice">
+    <dialog id="notice" class="notice">
+        <h2>Ошибка</h2>
+        <p></p>
+        <form method="dialog">
+            <button type="submit" class="btn btn-primary">Понятно</button>
+        </form>
+    </dialog>
+    <dialog id="confirm" class="notice">
+        <h2>Подтверждение</h2>
+        <p></p>
+        <form method="dialog" class="actions">
+            <button type="submit" class="btn btn-primary" value="yes">Да</button>
+            <button type="submit" class="btn" value="no">Отмена</button>
+        </form>
+    </dialog>
+</th:block>
+
+<table>
+    <tr>
+        <th th:fragment="sortable(field, label)" th:class="${criteria.sortClass(field)}">
+            <a th:href="@{${criteria.sortUrl(field)}}" th:text="${label}">Столбец</a>
+        </th>
+    </tr>
+    <tr th:fragment="empty(columns)">
+        <td class="empty" th:colspan="${columns}">
+            <span th:if="${criteria.rangeInvalid}">Начало периода позже его конца. Исправьте даты в поиске.</span>
+            <span th:if="${!criteria.rangeInvalid and criteria.filtered}">Ничего не найдено. Измените условия поиска или сбросьте их.</span>
+            <span th:if="${!criteria.filtered}">Записей пока нет</span>
+        </td>
+    </tr>
+</table>
+
+<th:block th:fragment="search-buttons(path)">
+    <input type="hidden" name="sortField" th:value="${criteria.sortField}">
+    <input type="hidden" name="sortDir" th:value="${criteria.sortDir}">
+    <div class="actions">
+        <button type="submit" class="btn btn-primary">Найти</button>
+        <a class="btn" th:href="@{${path}}">Сбросить</a>
+    </div>
+</th:block>
+
+<th:block th:fragment="personal-fields">
+    <label>ФИО *
+        <input type="text" th:field="*{fullName}" th:errorclass="invalid" maxlength="255" required>
+        <span class="error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+    </label>
+    <label>Дата рождения
+        <input type="date" th:field="*{birthDate}" th:errorclass="invalid">
+        <span class="error" th:if="${#fields.hasErrors('birthDate')}" th:errors="*{birthDate}"></span>
+    </label>
+    <div class="two">
+        <label>Телефон
+            <input type="tel" th:field="*{phone}" th:errorclass="invalid" maxlength="20" placeholder="+7 900 123-45-67">
+            <span class="error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+        </label>
+        <label>Почта
+            <input type="text" th:field="*{email}" th:errorclass="invalid" maxlength="255" placeholder="name@mail.ru">
+            <span class="error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+        </label>
+    </div>
+</th:block>
+
+<form method="post" th:fragment="post-button(action, label, question, style)" th:action="@{${action}}"
+      th:data-confirm="${question}">
+    <input type="hidden" name="returnUrl" th:value="${criteria.url}">
+    <button type="submit" class="btn btn-small" th:classappend="${style}" th:text="${label}">Действие</button>
+</form>
+
+</body>
+</html>
